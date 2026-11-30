@@ -1,0 +1,12 @@
+.venv/
+.venv-agent/
+__pycache__/
+*.py[cod]
+.env
+workspace/*/
+!workspace/.gitkeep
+agent/.agent/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+node_modules/

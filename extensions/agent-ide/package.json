@@ -1,0 +1,135 @@
+{
+  "name": "agent-ide",
+  "displayName": "Agent IDE",
+  "description": "Local OpenCode ACP chat + Changes with Approve gate",
+  "version": "0.1.0",
+  "publisher": "multi-gen",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onView:agentIde.chat",
+    "onCommand:agentIde.connect",
+    "onCommand:agentIde.disconnect",
+    "onCommand:agentIde.newSession"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "agentIde.connect",
+        "title": "Agent IDE: Connect",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "agentIde.disconnect",
+        "title": "Agent IDE: Disconnect",
+        "icon": "$(debug-disconnect)"
+      },
+      {
+        "command": "agentIde.newSession",
+        "title": "Agent IDE: New Session",
+        "icon": "$(add)"
+      },
+      {
+        "command": "agentIde.approveAll",
+        "title": "Agent IDE: Approve All Changes",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "agentIde.rejectAll",
+        "title": "Agent IDE: Reject All Changes",
+        "icon": "$(close-all)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "agentIde",
+          "title": "Agent IDE",
+          "icon": "$(comment-discussion)"
+        }
+      ]
+    },
+    "views": {
+      "agentIde": [
+        {
+          "type": "webview",
+          "id": "agentIde.chat",
+          "name": "Chat"
+        },
+        {
+          "id": "agentIde.changes",
+          "name": "Changes"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "agentIde.connect",
+          "when": "view == agentIde.chat",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agentIde.disconnect",
+          "when": "view == agentIde.chat",
+          "group": "navigation@2"
+        },
+        {
+          "command": "agentIde.newSession",
+          "when": "view == agentIde.chat",
+          "group": "navigation@3"
+        },
+        {
+          "command": "agentIde.approveAll",
+          "when": "view == agentIde.changes",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agentIde.rejectAll",
+          "when": "view == agentIde.changes",
+          "group": "navigation@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Agent IDE",
+      "properties": {
+        "agentIde.opencodePath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to opencode.exe (empty = %APPDATA%\\npm\\node_modules\\opencode-ai\\bin\\opencode.exe)"
+        },
+        "agentIde.proxyHealthUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:8877/health",
+          "description": "Free-proxy health URL checked before connect"
+        },
+        "agentIde.defaultModel": {
+          "type": "string",
+          "default": "free-proxy/coding",
+          "description": "Default ACP model"
+        },
+        "agentIde.defaultMode": {
+          "type": "string",
+          "default": "manager",
+          "description": "Default ACP mode/agent"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.3"
+  }
+}

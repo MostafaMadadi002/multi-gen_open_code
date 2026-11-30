@@ -1,0 +1,4 @@
+limits:
+  gemini/gemini-3.5-flash-lite|gemini#1:
+    rpd: 1500
+    rpm: 15

@@ -1,0 +1,39 @@
+# Model tiers for current Gemini free-tier (new accounts cannot use 2.5.*)
+# strong = hard/critical, mid = planning/research, light = simple polish
+tiers:
+  strong: gemini/gemini-3.8-flash
+  mid: gemini/gemini-3.6-flash
+  light: gemini/gemini-3.5-flash-lite
+
+default_model: gemini/gemini-3.6-flash
+
+# Per-role: model (or tier name), temperature, provider (gemini|openrouter)
+roles:
+  project_manager:
+    tier: mid
+    temperature: 0.3
+    note: "Planning & task breakdown"
+  developer:
+    tier: strong
+    temperature: 0.15
+    note: "Critical coding — strongest free model"
+  researcher:
+    tier: mid
+    temperature: 0.4
+    note: "Research & synthesis"
+  marketing:
+    tier: light
+    temperature: 0.65
+    note: "Proposals & portfolio copy"
+  reviewer:
+    tier: light
+    temperature: 0.2
+    note: "Final polish — lighter model"
+
+# Optional OpenRouter fallback
+openrouter:
+  enabled: true
+  fallback_model: openrouter/google/gemini-2.5-flash-preview:free
+
+workspace_dir: workspace
+max_rpm: 8

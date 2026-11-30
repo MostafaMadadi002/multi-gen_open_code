@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(900px 500px at 80% -10%, #1a3a4422, transparent),
+    linear-gradient(180deg, #0b0f14 0%, #10161d 50%, #0b0f14 100%);
+}
+
+.rtl-auto {
+  unicode-bidi: plaintext;
+}
+
+.panel-scroll {
+  overflow: auto;
+  height: 100%;
+}

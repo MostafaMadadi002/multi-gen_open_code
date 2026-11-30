@@ -1,0 +1,49 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "free-proxy/coding",
+  "permission": {
+    "doom_loop": "deny",
+    "read": {
+      "*": "allow",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*.env.example": "allow",
+      "**/.env": "deny",
+      "**/.env.*": "deny",
+      "**/.env.example": "allow"
+    }
+  },
+  "disabled_providers": ["opencode"],
+  "provider": {
+    "free-proxy": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Local Free Proxy (3× Gemini keys)",
+      "options": {
+        "baseURL": "http://127.0.0.1:8877/v1",
+        "apiKey": "local-proxy"
+      },
+      "models": {
+        "coding": {
+          "name": "Coding → 3.8 → Pro → 3.6 → 3.5 (strong, no lite)"
+        },
+        "public-coding": {
+          "name": "Public coding → 3.8 → Pro → 3.6 → 3.5"
+        },
+        "public-manager": {
+          "name": "Manager → 3.8 → Pro → 3.6 → 3.5"
+        },
+        "mid": {
+          "name": "Mid → 3.6 → 3.5 → 3.8"
+        },
+        "light": {
+          "name": "Light → flash-lite (cheap)"
+        },
+        "gemini-3.8-flash": { "name": "Pin: Gemini 3.8 Flash" },
+        "gemini-3.6-flash": { "name": "Pin: Gemini 3.6 Flash" },
+        "gemini-3.5-flash": { "name": "Pin: Gemini 3.5 Flash" },
+        "gemini-3.5-flash-lite": { "name": "Pin: Gemini 3.5 Flash-Lite" },
+        "gemini-3.1-pro-preview": { "name": "Pin: Gemini 3.1 Pro (preview)" }
+      }
+    }
+  }
+}

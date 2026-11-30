@@ -1,0 +1,107 @@
+Phase 1 — VS Code + OpenCode ACP (local machine)
+
+OpenCode binary (use this exact path in Patchbay Custom agent):
+  C:\Users\Mostafa_Madadi\AppData\Roaming\npm\node_modules\opencode-ai\bin\opencode.exe
+
+Command:
+  C:\Users\Mostafa_Madadi\AppData\Roaming\npm\node_modules\opencode-ai\bin\opencode.exe
+Args:
+  acp
+
+Optional cwd for multi-gen work:
+  C:\Users\Mostafa_Madadi\Desktop\multi gen
+
+Installed extensions:
+  - SolutionsUnity.acp-patchbay  (chat panel for ACP agents)
+  - sst-dev.opencode             (terminal launcher only)
+
+Steps in VS Code:
+  1. Run .\start-agent.ps1  (proxy MUST be up before Patchbay connects)
+  2. Restart VS Code (or Reload Window) after any port/config change
+  3. Open Activity Bar → Patchbay icon
+  4. Settings → Agents → Add agent → Custom
+  5. Paste command + args above (local 1.19.5, not registry download)
+  6. Disconnect any old OpenCode agent, then Connect → New chat
+     Do NOT reuse sessions that failed with ECONNREFUSED
+  7. Model: free-proxy/coding  (or free-proxy/public-manager)
+  8. If auth needed: opencode auth login
+
+If you see ECONNREFUSED on session/prompt:
+  - Confirm http://127.0.0.1:8877/health returns ok
+  - Patchbay → Disconnect OpenCode → Connect → New chat (fresh ACP process)
+  - Dead sessions were cleared from Patchbay state; old ses_ddf* are invalid
+  - CLI check: opencode run --model free-proxy/coding "Reply: PONG"
+  - ACP check:  powershell -File .\scripts\acp-smoke.ps1
+
+Required local services (Windows blocked old 8787/8765/8788; :4096 is Kilo):
+  Proxy:     http://127.0.0.1:8877/health
+  MCP:       http://127.0.0.1:8876/health
+  OpenCode:  http://127.0.0.1:4097/
+  Shell:     http://127.0.0.1:8878/
+  Start:     .\start-agent.ps1
+
+Smoke test:
+  - Ask: "what file is open?"
+  - Ask agent to edit a scratch file and confirm diff appears in editor
+
+Status (2026-11-28): Patchbay ↔ OpenCode ACP connected; free-proxy :8877 works.
+
+/target (2026-11-29): Cloud Code-style sticky goals
+  - Slash: /target <observable end state>
+  - Agent MUST be mode=manager (not coder)
+  - MCP: goal_create(target,acceptance,project_dir), goal_set_target, target_status
+  - Loop until acceptance checks pass; do not idle mid-target
+  - Patchbay defaults reset to public-manager + manager
+
+────────────────────────────────────────────────────────
+Phase 1 next — custom VS Code extension skeleton
+────────────────────────────────────────────────────────
+Keep Patchbay as the reference client. Build our own extension beside it
+(not a fork of Patchbay). Same OpenCode binary + `acp` args.
+
+Day-one scope (locked Phase 0 — 2b):
+  1. Chat panel          — session/prompt over ACP stdio
+  2. Changes / diffs     — surface file edits from agent turns
+  3. Approve gate        — manager/default agent; user Approves before apply
+  4. Shell unchanged     — keep :8878 board; improve later, do not replace
+
+Suggested package layout:
+  extensions/agent-ide/
+    package.json          — contributes views, commands, activationEvents
+    src/extension.ts      — activate; register Chat + Changes views
+    src/acp/client.ts     — spawn opencode.exe acp; JSON-RPC over stdio
+    src/acp/session.ts    — session/new, session/prompt, session/update
+    src/ui/chatView.ts    — webview: messages + model/mode knobs
+    src/ui/changesView.ts — pending file diffs + Approve / Reject
+    src/approve.ts        — queue writes until Approve; then fs apply
+    src/config.ts         — paths: opencode.exe, proxy :8877, cwd
+
+Hard rules for v0:
+  - Talk only to local OpenCode ACP (no cloud agent API)
+  - Default model free-proxy/coding; manager mode
+  - Never auto-apply writes without Approve
+  - Reuse start-agent.ps1 health checks before connect
+  - Smoke: scripts/acp-smoke.ps1 must stay green
+
+Build order:
+  A. Scaffold extension + ACP connect/disconnect (mirror Patchbay)
+  B. Chat round-trip (text in → agent_message_chunk out)
+  C. Capture write intents → Changes list → Approve applies
+  D. Wire open-file / selection as prompt context
+  E. Shell polish (separate track; :8878)
+
+Do not start B until A connects with the same health as Patchbay.
+
+────────────────────────────────────────────────────────
+Scaffold created: extensions/agent-ide (v0.1)
+────────────────────────────────────────────────────────
+  A+B skeleton: ACP connect/disconnect + chat webview + Changes tree + Approve queue
+  Run:
+    cd extensions/agent-ide
+    npm install
+    npm run compile
+  Then in that folder: F5 (Extension Development Host)
+  Or from multi-gen root VS Code:
+    code --extensionDevelopmentPath=".\extensions\agent-ide"
+  Prerequisites: .\start-agent.ps1  (proxy :8877)
+  Still use Patchbay for production chat until Agent IDE is stable.

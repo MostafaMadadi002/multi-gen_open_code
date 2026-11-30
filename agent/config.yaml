@@ -1,0 +1,303 @@
+# Model names live ONLY here — never hardcode in Python/TS.
+proxy:
+  host: 127.0.0.1   # localhost only — never 0.0.0.0
+  # 8787/8765/8788 fall inside Windows Hyper-V excluded ranges on this machine.
+  port: 8877
+  cooldown_default_seconds: 15
+  cooldown_wait_cap_seconds: 8
+  max_retries: 4
+
+# Global default: private never falls through to public free tiers.
+allow_unreviewed_fallbacks: false
+
+upstreams:
+  gemini:
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    route_class: public
+  openrouter:
+    base_url: https://openrouter.ai/api/v1
+    route_class: public
+  # Future private (local / paid_no_training) — none configured now.
+
+# Logical models: free-proxy/<id>
+# public = free Gemini / OpenRouter :free / OpenCode-hosted free (may train on prompts).
+# private = local or paid_no_training only; no public fallback.
+models:
+  public-light:
+    id: public-light
+    route_class: public
+    allow_unreviewed_fallbacks: true
+    requires_tools: true
+    # Preferred order: OpenRouter :free (doctor-gated), then Gemini flash-lite.
+    # (No OpenCode-hosted free upstream configured yet.)
+    upstream: openrouter
+    upstream_model: nvidia/nemotron-3.5-lightning:free
+    privacy: unreviewed
+    allow_downgrade_to:
+      - gemini-3.5-flash-lite
+    primary_wait_seconds: 3
+    fallback:
+      - upstream: openrouter
+        upstream_model: particle-ai/particle-1:free
+        privacy: unreviewed
+        route_class: public
+      - upstream: gemini
+        upstream_model: gemini-3.5-flash-lite
+        route_class: public
+
+  public-manager:
+    id: public-manager
+    route_class: public
+    allow_unreviewed_fallbacks: false
+    requires_tools: true
+    # Prefer Gemini 4 (Hydrogen free-capable; Argon if key allows) then 3.8, then older.
+    # Lite only last. Limited quota on 4.x → rotate 3 keys, then fall through.
+    upstream: gemini
+    upstream_model: gemini-4-hydrogen
+    allow_downgrade_to:
+      - gemini-4-argon
+      - gemini-3.8-flash
+      - gemini-3.6-flash
+      - gemini-3.5-flash
+      - gemini-3.5-flash-lite
+    primary_wait_seconds: 2
+    fallback:
+      - upstream: gemini
+        upstream_model: gemini-4-argon
+        route_class: public
+      - upstream: gemini
+        upstream_model: gemini-3.8-flash
+        route_class: public
+      - upstream: gemini
+        upstream_model: gemini-3.6-flash
+        route_class: public
+      - upstream: gemini
+        upstream_model: gemini-3.5-flash
+        route_class: public
+      - upstream: gemini
+        upstream_model: gemini-3.5-flash-lite
+        route_class: public
+
+  public-coding:
+    id: public-coding
+    route_class: public
+    allow_unreviewed_fallbacks: false
+    requires_tools: true
+    upstream: gemini
+    upstream_model: gemini-4-hydrogen
+    allow_downgrade_to:
+      - gemini-4-argon
+      - gemini-3.8-flash
+      - gemini-3.6-flash
+      - gemini-3.5-flash
+      - gemini-3.5-flash-lite
+    primary_wait_seconds: 2
+    fallback:
+      - upstream: gemini
+        upstream_model: gemini-4-argon
+        route_class: public
+      - upstream: gemini
+        upstream_model: gemini-3.8-flash
+        route_class: public
+      - upstream: gemini
+        upstream_model: gemini-3.6-flash
+        route_class: public
+      - upstream: gemini
+        upstream_model: gemini-3.5-flash
+        route_class: public
+      - upstream: gemini
+        upstream_model: gemini-3.5-flash-lite
+        route_class: public
+
+  coding:
+    id: coding
+    route_class: public
+    allow_unreviewed_fallbacks: false
+    upstream: gemini
+    upstream_model: gemini-4-hydrogen
+    requires_tools: true
+    allow_downgrade_to:
+      - gemini-4-argon
+      - gemini-3.8-flash
+      - gemini-3.6-flash
+      - gemini-3.5-flash
+      - gemini-3.5-flash-lite
+    primary_wait_seconds: 2
+    fallback:
+      - upstream: gemini
+        upstream_model: gemini-4-argon
+      - upstream: gemini
+        upstream_model: gemini-3.8-flash
+      - upstream: gemini
+        upstream_model: gemini-3.6-flash
+      - upstream: gemini
+        upstream_model: gemini-3.5-flash
+      - upstream: gemini
+        upstream_model: gemini-3.5-flash-lite
+  mid:
+    id: mid
+    route_class: public
+    allow_unreviewed_fallbacks: false
+    upstream: gemini
+    upstream_model: gemini-4-hydrogen
+    requires_tools: true
+    allow_downgrade_to:
+      - gemini-3.8-flash
+      - gemini-3.6-flash
+      - gemini-3.5-flash-lite
+    primary_wait_seconds: 2
+    fallback:
+      - upstream: gemini
+        upstream_model: gemini-3.8-flash
+      - upstream: gemini
+        upstream_model: gemini-3.6-flash
+      - upstream: gemini
+        upstream_model: gemini-3.5-flash-lite
+  light:
+    id: light
+    route_class: public
+    allow_unreviewed_fallbacks: true
+    upstream: gemini
+    upstream_model: gemini-3.5-flash-lite
+    requires_tools: false
+    fallback:
+      - upstream: gemini
+        upstream_model: gemini-3.5-flash
+      - upstream: openrouter
+        upstream_model: nvidia/nemotron-3.5-lightning:free
+        privacy: unreviewed
+
+
+  # Pinned Gemini models (selectable one-by-one in OpenCode; no chain).
+  gemini-4-hydrogen:
+    id: gemini-4-hydrogen
+    route_class: public
+    allow_unreviewed_fallbacks: false
+    requires_tools: true
+    upstream: gemini
+    upstream_model: gemini-4-hydrogen
+    fallback: []
+
+  gemini-4-argon:
+    id: gemini-4-argon
+    route_class: public
+    allow_unreviewed_fallbacks: false
+    requires_tools: true
+    upstream: gemini
+    upstream_model: gemini-4-argon
+    fallback: []
+
+  gemini-3.8-flash:
+    id: gemini-3.8-flash
+    route_class: public
+    allow_unreviewed_fallbacks: false
+    requires_tools: true
+    upstream: gemini
+    upstream_model: gemini-3.8-flash
+    fallback: []
+
+  gemini-3.6-flash:
+    id: gemini-3.6-flash
+    route_class: public
+    allow_unreviewed_fallbacks: false
+    requires_tools: true
+    upstream: gemini
+    upstream_model: gemini-3.6-flash
+    fallback: []
+
+  gemini-3.5-flash:
+    id: gemini-3.5-flash
+    route_class: public
+    allow_unreviewed_fallbacks: false
+    requires_tools: true
+    upstream: gemini
+    upstream_model: gemini-3.5-flash
+    fallback: []
+
+  gemini-3.5-flash-lite:
+    id: gemini-3.5-flash-lite
+    route_class: public
+    allow_unreviewed_fallbacks: false
+    requires_tools: true
+    upstream: gemini
+    upstream_model: gemini-3.5-flash-lite
+    fallback: []
+
+  gemini-3.1-pro-preview:
+    id: gemini-3.1-pro-preview
+    route_class: public
+    allow_unreviewed_fallbacks: false
+    requires_tools: true
+    upstream: gemini
+    upstream_model: gemini-3.1-pro-preview
+    fallback: []
+
+  gemini-3.1-flash-lite:
+    id: gemini-3.1-flash-lite
+    route_class: public
+    allow_unreviewed_fallbacks: false
+    requires_tools: true
+    upstream: gemini
+    upstream_model: gemini-3.1-flash-lite
+    fallback: []
+
+  gemini-3-flash-preview:
+    id: gemini-3-flash-preview
+    route_class: public
+    allow_unreviewed_fallbacks: false
+    requires_tools: true
+    upstream: gemini
+    upstream_model: gemini-3-flash-preview
+    fallback: []
+
+  private:
+    id: private
+    route_class: private
+    allow_unreviewed_fallbacks: false
+    requires_tools: true
+    upstream: local
+    upstream_model: unused
+    fallback: []
+
+# Quota / capacity — cycles only from configured limits or observed daily-429 thresholds.
+# Enter real AI Studio limits: python -m agent limits set <route> --rpd N --rpm N
+# (persisted in agent/route_limits.yaml; merged with any limits: below)
+budget:
+  min_remaining_cycles: 1.0
+  cycle_requests_assumption: 8
+
+limits: {}
+
+doctor:
+  models:
+    - public-light
+    - public-manager
+    - public-coding
+    - coding
+    - mid
+    - light
+    - gemini-4-hydrogen
+    - gemini-4-argon
+    - gemini-3.8-flash
+    - gemini-3.6-flash
+    - gemini-3.5-flash
+    - gemini-3.5-flash-lite
+    - gemini-3.1-pro-preview
+    - gemini-3.1-flash-lite
+    - gemini-3-flash-preview
+  openrouter_probes:
+    - nvidia/nemotron-3.5-lightning:free
+    - particle-ai/particle-1:free
+  timeout_seconds: 180
+  retries: 1
+
+default_model: free-proxy/coding
+
+opencode:
+  version_pin: "1.19.5"
+  package: "opencode-ai@1.19.5"
+  source: "npm official registry (opencode-ai)"
+
+console:
+  host: 127.0.0.1
+  port: 8878
